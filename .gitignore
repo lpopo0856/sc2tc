@@ -1,0 +1,12 @@
+# fonts are downloaded by fetch_fonts.py, never committed
+fonts/
+# never commit game data or converted output
+*.arc
+*.gmd
+*.tex
+*.gui
+output/
+out/
+__pycache__/
+*.pyc
+.DS_Store

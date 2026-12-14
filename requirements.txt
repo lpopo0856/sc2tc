@@ -1,0 +1,8 @@
+numpy
+pillow
+opencv-python-headless
+fonttools
+opencc-python-reimplemented
+texture2ddecoder
+etcpak
+zstandard

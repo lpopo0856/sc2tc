@@ -36,7 +36,7 @@ def load(fonts_dir, key):
     fn, face = FONTS[key]
     path = os.path.join(fonts_dir, fn)
     if not os.path.exists(path):
-        raise FileNotFoundError(f"missing font file: {path} (see README / fonts/SOURCES.md)")
+        raise FileNotFoundError(f"missing font file: {path} (run `python fetch_fonts.py`; sources in NOTICE.md)")
     if face is None:
         return Face(path, 0)
     for i, f in enumerate(TTCollection(path).fonts):

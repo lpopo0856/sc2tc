@@ -49,7 +49,7 @@ jobs:
           Get-ChildItem "$py/tcl" -Recurse -Filter license.terms | Select-Object -First 1 | Copy-Item -Destination "$L/tcl-tk-license.terms"
           Compress-Archive "$L/*" licenses.zip
       - name: Build exe
-        run: pyinstaller --noconfirm --onefile --windowed --name sc2tc --paths . --add-data "fonts;fonts" --add-data "build-licenses;licenses" --collect-data opencc packaging/app.py
+        run: pyinstaller --noconfirm --onefile --windowed --name sc2tc --paths . --add-data "fonts;fonts" --add-data "build-licenses;licenses" --collect-data opencc --collect-data archspec packaging/app.py
       - name: Self-check the exe
         timeout-minutes: 5
         run: |

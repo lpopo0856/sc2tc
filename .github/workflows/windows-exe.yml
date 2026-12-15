@@ -8,6 +8,8 @@ on:
     tags: ["v*"]
 permissions:
   contents: write
+env:
+  PYTHONUTF8: "1"          # readable Chinese in the logs
 jobs:
   build:
     runs-on: windows-latest

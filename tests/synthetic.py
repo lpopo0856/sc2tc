@@ -108,6 +108,7 @@ def check(out, src):
 
 
 def main():
+    sys.stdout.reconfigure(errors="replace")
     fonts_dir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "fonts")
     tmp = tempfile.mkdtemp(prefix="sc2tc-test-")
     try:

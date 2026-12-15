@@ -7,6 +7,8 @@ from .source import UserError
 
 
 def main():
+    for stream in (sys.stdout, sys.stderr):   # a non-UTF-8 Windows console must not crash on Chinese
+        stream.reconfigure(errors="replace")
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     ap = argparse.ArgumentParser(prog="python -m sc2tc",
         description="Convert a Simplified-Chinese fan patch (your own copy) to Traditional Chinese.")

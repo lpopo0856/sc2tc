@@ -14,7 +14,7 @@ from .source import UserError
 
 HINT = ("請先把下載的簡體漢化包（rar／zip）解壓縮：Windows 11 可在壓縮檔上按右鍵 →「解壓縮全部」，\n"
         "或使用 7-Zip。然後選擇解開後的資料夾（nativeDX11x64 或它的上層資料夾都可以）。")
-NOTICE = ("會在輸出位置建立新的 nativeDX11x64 資料夾（完整的繁體漢化包）。\n"
+NOTICE = ("會在輸出位置建立新的 nativeDX11x64 資料夾（完整的繁體漢化包），使用方式和簡體漢化包完全相同。\n"
           "轉換結果只供你自己在自己的電腦上使用，請勿上傳、分享或散布。")
 
 
@@ -62,7 +62,7 @@ class App:
         if p:
             self.src.set(os.path.normpath(p))
             if not self.out.get():
-                self.out.set(os.path.join(os.path.dirname(os.path.normpath(p)), "繁體漢化"))
+                self.out.set(os.path.join(os.path.dirname(os.path.normpath(p)), "大逆轉繁體中文化"))
 
     def pick_dir(self):
         self._set_src(filedialog.askdirectory(title="選擇解壓後的簡體漢化包資料夾"))
@@ -118,7 +118,8 @@ class App:
                     self.write(val)
                 elif kind == "done":
                     self.set_busy(False)
-                    if messagebox.askyesno("完成", f"轉換完成：\n{val}\n\n要開啟這個資料夾嗎？"):
+                    if messagebox.askyesno("完成", f"轉換完成：\n{val}\n\n使用方式和簡體漢化包完全相同：照原本安裝簡體漢化包的步驟，"
+                                                      f"改用這個 nativeDX11x64 即可（請先備份遊戲檔案）。\n\n要開啟這個資料夾嗎？"):
                         self.open_folder(val)
                 else:
                     self.set_busy(False)

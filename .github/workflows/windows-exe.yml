@@ -49,7 +49,9 @@ jobs:
           Get-ChildItem "$py/tcl" -Recurse -Filter license.terms | Select-Object -First 1 | Copy-Item -Destination "$L/tcl-tk-license.terms"
           Compress-Archive "$L/*" licenses.zip
       - name: Build exe
-        run: pyinstaller --noconfirm --onefile --windowed --name sc2tc --paths . --add-data "fonts;fonts" --add-data "build-licenses;licenses" --collect-data opencc --collect-data archspec packaging/app.py
+        run: |
+          pyinstaller --noconfirm --onefile --windowed --name sc2tc --paths . --add-data "fonts;fonts" --add-data "build-licenses;licenses" --collect-data opencc --collect-data archspec packaging/app.py
+          Move-Item licenses.zip dist/
       - name: Self-check the exe
         timeout-minutes: 5
         run: |
@@ -62,9 +64,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         with:
           name: sc2tc-windows
-          path: |
-            dist/sc2tc.exe
-            licenses.zip
+          path: dist/
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
@@ -77,4 +77,4 @@ jobs:
             Invoke-WebRequest "$u/$f" -OutFile $f
             if ((Get-FileHash $f -Algorithm SHA256).Hash.ToLower() -ne $src[$f]) { throw "checksum mismatch: $f" }
           }
-          gh release create $env:GITHUB_REF_NAME dist/sc2tc.exe licenses.zip @($src.Keys) --title "sc2tc $env:GITHUB_REF_NAME" --notes-file packaging/RELEASE.md
+          gh release create $env:GITHUB_REF_NAME dist/sc2tc.exe dist/licenses.zip @($src.Keys) --title "sc2tc $env:GITHUB_REF_NAME" --notes-file packaging/RELEASE.md

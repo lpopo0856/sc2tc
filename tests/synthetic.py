@@ -112,10 +112,10 @@ def main():
     fonts_dir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "fonts")
     tmp = tempfile.mkdtemp(prefix="sc2tc-test-")
     try:
-        src = os.path.join(tmp, "patch", "nativeDX11x64")
+        src = os.path.join(tmp, "[3DM] patch", "nativeDX11x64")   # brackets: not a glob
         make_patch(src, fonts_dir)
 
-        out = run(os.path.join(tmp, "patch"), os.path.join(tmp, "out1"), fonts_dir)   # parent folder picked
+        out = run(os.path.dirname(src), os.path.join(tmp, "out1"), fonts_dir)   # parent folder picked
         check(out, src)
 
         zp = os.path.join(tmp, "patch.zip")      # GBK top folder without the UTF-8 flag, as

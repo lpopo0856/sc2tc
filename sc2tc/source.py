@@ -4,6 +4,7 @@ import os
 import shutil
 import tempfile
 import zipfile
+import zlib
 
 MARKER = ("archive", "font_jpn.arc")
 MAX_BYTES = 5 * 1024 ** 3   # a patch is far smaller; a whole game folder is far larger
@@ -58,16 +59,23 @@ def _extract_zip(path, dest, log):
         _too_big(sum(i.file_size for i, _ in infos))
         root = _find_root(n for _, n in infos)
         log(f"解壓縮 {os.path.basename(path)}…")
-        for info, name in infos:
-            if not name.startswith(root):
-                continue
-            parts = [p for p in name[len(root):].split("/") if p]
-            if not parts or any(p in ("..", ".") or ":" in p for p in parts):
-                continue   # never write outside dest
-            out = os.path.join(dest, *parts)
-            os.makedirs(os.path.dirname(out), exist_ok=True)
-            with z.open(info) as s, open(out, "wb") as d:
-                shutil.copyfileobj(s, d)
+        try:
+            _write_members(z, infos, root, dest)
+        except (RuntimeError, NotImplementedError, zipfile.BadZipFile, zlib.error):
+            raise UserError("這個 zip 有密碼或壓縮格式不支援。請先用解壓縮軟體解開，再選擇解開後的資料夾。")
+
+
+def _write_members(z, infos, root, dest):
+    for info, name in infos:
+        if not name.startswith(root):
+            continue
+        parts = [p for p in name[len(root):].split("/") if p]
+        if not parts or any(p in ("..", ".") or ":" in p for p in parts):
+            continue   # never write outside dest
+        out = os.path.join(dest, *parts)
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        with z.open(info) as s, open(out, "wb") as d:
+            shutil.copyfileobj(s, d)
 
 
 @contextlib.contextmanager

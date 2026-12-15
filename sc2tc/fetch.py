@@ -44,6 +44,9 @@ LICENSES = [
     ("licenses/GenSeki-OFL.txt", GENSEKI, "SIL_Open_Font_License_1.1.txt"),
     ("licenses/fonts-noto-cjk.copyright", DEB_NOTO, "./usr/share/doc/fonts-noto-cjk/copyright"),
     ("licenses/fonts-cwtex-kai.copyright", DEB_CWTEX, "./usr/share/doc/fonts-cwtex-kai/copyright"),
+    ("licenses/GPL-2.0.txt",   # full text; the Debian copyright file only points to it
+     ("https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt",
+      "edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6"), None),
     ("licenses/fonts-arphic-ukai.copyright", DEB_UKAI, "./usr/share/doc/fonts-arphic-ukai/copyright"),
 ]
 
@@ -61,7 +64,7 @@ def download(src, log=print):
         with urllib.request.urlopen(url) as r:
             data = r.read()
         if expected and sha(data) != expected:
-            raise SystemExit(f"checksum mismatch for {url}")
+            raise RuntimeError(f"checksum mismatch for {url}")
         _cache[url] = data
     return _cache[url]
 
@@ -108,7 +111,7 @@ def fetch(target, log=print):
             download(src, log)
             data = extract(src, member)
             if sha(data) != expected:
-                raise SystemExit(f"checksum mismatch for {name}")
+                raise RuntimeError(f"checksum mismatch for {name}")
             with open(p, "wb") as f:
                 f.write(data)
             log(f"ok {name}")

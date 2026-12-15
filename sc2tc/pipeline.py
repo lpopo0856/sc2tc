@@ -39,7 +39,7 @@ def convert_text(src, out_dir, log=print):
     characters used by the converted text (needed to build the fonts)."""
     texts = []
     n = 0
-    for p in sorted(glob.glob(os.path.join(src, "**", "*.gmd"), recursive=True)):
+    for p in sorted(glob.glob(os.path.join(glob.escape(src), "**", "*.gmd"), recursive=True)):
         b = open(p, "rb").read()
         if not M.is_gmd(b):
             continue
@@ -48,7 +48,7 @@ def convert_text(src, out_dir, log=print):
         _write(out_dir, _rel(src, p), nb)
         texts.append(M.section_text(nb))
         n += 1
-    for p in sorted(glob.glob(os.path.join(src, "archive", "**", "*.arc"), recursive=True)):
+    for p in sorted(glob.glob(os.path.join(glob.escape(src), "archive", "**", "*.arc"), recursive=True)):
         ver, es, orig = A.read_arc(p)
         changed = False
         for e in es:
@@ -63,6 +63,8 @@ def convert_text(src, out_dir, log=print):
             _, es2, _ = A.read_arc(os.path.join(out_dir, _rel(src, p)))
             assert all(a.get("newdata", a["data"]) == b["data"] for a, b in zip(es, es2)), p
             n += 1
+    if n == 0:
+        raise UserError("漢化包裡找不到任何文字檔（.gmd），無法轉換。")
     log(f"文字：已轉換 {n} 個檔案")
     t = re.sub(r"<[^>]*>", "", "\n".join(texts))
     return {c for c in t if ord(c) >= 0x2E80}
@@ -120,7 +122,7 @@ def convert_fonts(src, out_dir, fonts_dir, tc_chars, log=print):
 
 
 def _inside(child, parent):
-    child, parent = os.path.abspath(child), os.path.abspath(parent)
+    child, parent = (os.path.normcase(os.path.abspath(p)) for p in (child, parent))
     return os.path.commonpath([child, parent]) == parent
 
 

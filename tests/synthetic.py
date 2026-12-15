@@ -1,14 +1,14 @@
 """End-to-end test on a tiny synthetic patch (no game data needed; the fonts are).
 
 Usage:  python tests/synthetic.py [fonts_dir]
-Builds a fake nativeDX11x64 (font_jpn.arc with one GFD font + BC7 texture, GMD text inside an
-ARC and loose), converts it from a folder and from a GBK-named zip, and checks the output."""
+Builds a fake nativeDX11x64 (font_jpn.arc with every game font as GFD + BC7 texture, GMD text
+inside an ARC and loose), converts it from its parent folder and from itself, checks the output
+and the user errors."""
 import os
 import shutil
 import struct
 import sys
 import tempfile
-import zipfile
 import zlib
 
 import numpy as np
@@ -118,23 +118,16 @@ def main():
         out = run(os.path.dirname(src), os.path.join(tmp, "out1"), fonts_dir)   # parent folder picked
         check(out, src)
 
-        zp = os.path.join(tmp, "patch.zip")      # GBK top folder without the UTF-8 flag, as
-        top = "漢化補丁".encode("gbk").decode("cp437")   # zips made on Chinese Windows have
-        zipfile.ZipInfo._encodeFilenameFlags = lambda self: (self.filename.encode("cp437"), self.flag_bits)
-        with zipfile.ZipFile(zp, "w") as z:
-            for d, _, fs in os.walk(src):
-                for f in fs:
-                    p = os.path.join(d, f)
-                    z.write(p, top + "/nativeDX11x64/" + os.path.relpath(p, src).replace(os.sep, "/"))
-        with zipfile.ZipFile(zp) as z:
-            assert not z.infolist()[0].flag_bits & 0x800
-        out = run(zp, os.path.join(tmp, "out2"), fonts_dir)
+        out = run(src, os.path.join(tmp, "out2"), fonts_dir)                       # the patch folder itself
         check(out, src)
 
         for k in "ab":                           # a folder holding two patches
             shutil.copytree(src, os.path.join(tmp, "two", k, "nativeDX11x64"))
 
-        for bad, why in [((zp, os.path.join(tmp, "out2")), "non-empty output"),
+        archive = os.path.join(tmp, "patch.rar")
+        open(archive, "wb").write(b"Rar!")
+        for bad, why in [((src, os.path.join(tmp, "out2")), "non-empty output"),
+                         ((archive, os.path.join(tmp, "out5")), "archive not extracted"),
                          ((os.path.join(tmp, "two"), os.path.join(tmp, "out3")), "two patches"),
                          ((os.path.join(src, "ui"), os.path.join(tmp, "out4")), "not a patch"),
                          ((src, src), "output inside source")]:

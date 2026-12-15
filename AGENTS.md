@@ -6,7 +6,8 @@ Guidance for coding agents working in this repository.
 `sc2tc` converts the user's own copy of a Simplified-Chinese fan patch for
 *The Great Ace Attorney Chronicles* (PC, MT Framework) to Traditional Chinese (Taiwan glyph
 forms), and redraws the game's bitmap fonts with open-source Taiwanese fonts.
-Input: the patch as a .zip or its `nativeDX11x64` folder. Output: a complete Traditional
+Input: the extracted patch folder (`nativeDX11x64` or a folder containing it); archives
+(the patch ships as .rar) are extracted by the user first, on purpose: no archive code. Output: a complete Traditional
 `nativeDX11x64` (the whole patch, converted files overwritten).
 Two front ends over the same pipeline: a one-file Windows exe with the fonts bundled (for
 non-technical users) and the CLI/GUI run from source (advanced users).
@@ -30,9 +31,9 @@ The repository is public and must contain **source code only**.
 ## Layout
 | File | Role |
 |---|---|
-| `sc2tc/__main__.py` | CLI: `python -m sc2tc --src <zip or folder> --out <dir> [--fonts dir]` |
+| `sc2tc/__main__.py` | CLI: `python -m sc2tc --src <patch folder> --out <dir> [--fonts dir]` |
 | `sc2tc/gui.py` | tkinter window (exe and `python -m sc2tc.gui`); fonts from the bundle when frozen |
-| `sc2tc/source.py` | Finds the patch root (`archive/font_jpn.arc`) in a folder or zip; GBK zip names; 5 GB guard; `UserError` |
+| `sc2tc/source.py` | Finds the patch root (`archive/font_jpn.arc`) in the chosen folder; 5 GB guard; `UserError` |
 | `sc2tc/pipeline.py` | `run()`: copy patch, convert text, then fonts (`FONT_PLAN` maps each GFD to its faces); removes output on failure |
 | `sc2tc/textconv.py` | OpenCC `s2tw` plus fixes; `<...>` control codes untouched |
 | `sc2tc/arc.py` `gmd.py` `gfd.py` `tex.py` | Format readers and writers |
@@ -40,7 +41,7 @@ The repository is public and must contain **source code only**.
 | `sc2tc/fonts.py` | Font file names and face names inside `.ttc` collections |
 | `sc2tc/fetch.py`, `fetch_fonts.py` | Download and verify fonts and their license texts into `fonts/` |
 | `sc2tc/smoke.py` | Runtime self-check (fonts, OpenCC data, Pillow, OpenCV, BC7) |
-| `tests/synthetic.py` | End-to-end test on a generated fake patch (folder and GBK zip, error cases) |
+| `tests/synthetic.py` | End-to-end test on a generated fake patch (bracketed path, error cases) |
 | `packaging/`, `.github/workflows/windows-exe.yml` | PyInstaller entry, release notes, Windows build |
 
 ## Invariants (breaking these breaks the game)

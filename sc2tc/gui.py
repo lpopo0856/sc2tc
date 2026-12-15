@@ -12,6 +12,8 @@ from tkinter import filedialog, messagebox, ttk
 from .pipeline import run
 from .source import UserError
 
+HINT = ("請先把下載的簡體漢化包（rar／zip）解壓縮：Windows 11 可在壓縮檔上按右鍵 →「解壓縮全部」，\n"
+        "或使用 7-Zip。然後選擇解開後的資料夾（nativeDX11x64 或它的上層資料夾都可以）。")
 NOTICE = ("會在輸出位置建立新的 nativeDX11x64 資料夾（完整的繁體漢化包）。\n"
           "轉換結果只供你自己在自己的電腦上使用，請勿上傳、分享或散布。")
 
@@ -32,27 +34,26 @@ class App:
         f.columnconfigure(1, weight=1)
 
         self.src, self.out = tk.StringVar(), tk.StringVar()
-        ttk.Label(f, text="簡體漢化包").grid(row=0, column=0, sticky="w")
-        ttk.Entry(f, textvariable=self.src).grid(row=0, column=1, sticky="ew", padx=6)
-        self.b_zip = ttk.Button(f, text="選擇 zip…", command=self.pick_zip)
-        self.b_zip.grid(row=0, column=2)
-        self.b_dir = ttk.Button(f, text="選擇資料夾…", command=self.pick_dir)
-        self.b_dir.grid(row=0, column=3, padx=(6, 0))
+        ttk.Label(f, text=HINT).grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 8))
+        ttk.Label(f, text="簡體漢化包資料夾").grid(row=1, column=0, sticky="w")
+        ttk.Entry(f, textvariable=self.src).grid(row=1, column=1, sticky="ew", padx=6)
+        self.b_dir = ttk.Button(f, text="選擇…", command=self.pick_dir)
+        self.b_dir.grid(row=1, column=2)
 
-        ttk.Label(f, text="輸出位置").grid(row=1, column=0, sticky="w", pady=8)
-        ttk.Entry(f, textvariable=self.out).grid(row=1, column=1, sticky="ew", padx=6)
+        ttk.Label(f, text="輸出位置").grid(row=2, column=0, sticky="w", pady=8)
+        ttk.Entry(f, textvariable=self.out).grid(row=2, column=1, sticky="ew", padx=6)
         self.b_out = ttk.Button(f, text="選擇…", command=self.pick_out)
-        self.b_out.grid(row=1, column=2)
+        self.b_out.grid(row=2, column=2)
 
-        ttk.Label(f, text=NOTICE, foreground="#a33").grid(row=2, column=0, columnspan=4, sticky="w")
+        ttk.Label(f, text=NOTICE, foreground="#a33").grid(row=3, column=0, columnspan=3, sticky="w")
         self.b_go = ttk.Button(f, text="開始轉換", command=self.start)
-        self.b_go.grid(row=3, column=0, columnspan=4, pady=10)
+        self.b_go.grid(row=4, column=0, columnspan=3, pady=10)
         self.bar = ttk.Progressbar(f, mode="indeterminate")
-        self.bar.grid(row=4, column=0, columnspan=4, sticky="ew")
+        self.bar.grid(row=5, column=0, columnspan=3, sticky="ew")
 
         self.log = tk.Text(f, height=12, state="disabled", wrap="word")
-        self.log.grid(row=5, column=0, columnspan=4, sticky="nsew", pady=(8, 0))
-        f.rowconfigure(5, weight=1)
+        self.log.grid(row=6, column=0, columnspan=3, sticky="nsew", pady=(8, 0))
+        f.rowconfigure(6, weight=1)
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.after(100, self.poll)
 
@@ -63,11 +64,8 @@ class App:
             if not self.out.get():
                 self.out.set(os.path.join(os.path.dirname(os.path.normpath(p)), "繁體漢化"))
 
-    def pick_zip(self):
-        self._set_src(filedialog.askopenfilename(title="選擇簡體漢化包 zip", filetypes=[("zip", "*.zip")]))
-
     def pick_dir(self):
-        self._set_src(filedialog.askdirectory(title="選擇簡體漢化包的 nativeDX11x64 資料夾"))
+        self._set_src(filedialog.askdirectory(title="選擇解壓後的簡體漢化包資料夾"))
 
     def pick_out(self):
         p = filedialog.askdirectory(title="選擇輸出位置")
@@ -83,7 +81,7 @@ class App:
 
     def set_busy(self, busy):
         self.busy = busy
-        for b in (self.b_zip, self.b_dir, self.b_out, self.b_go):
+        for b in (self.b_dir, self.b_out, self.b_go):
             b.configure(state="disabled" if busy else "normal")
         self.bar.start(12) if busy else self.bar.stop()
 

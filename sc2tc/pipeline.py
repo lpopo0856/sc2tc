@@ -1,4 +1,4 @@
-"""End-to-end conversion of a Simplified-Chinese patch (folder or zip) into a complete
+"""End-to-end conversion of an extracted Simplified-Chinese patch folder into a complete
 Traditional-Chinese nativeDX11x64 folder."""
 import glob
 import os
@@ -8,7 +8,7 @@ import shutil
 from . import arc as A, gmd as M, gfd as G, tex as T, textconv, fonts as F
 from .fontbuild import build as build_font
 from .glyphs import thicken_ss, distress
-from .source import UserError, open_source
+from .source import UserError, find_root
 
 FONT_ARC = os.path.join("archive", "font_jpn.arc")
 
@@ -127,7 +127,7 @@ def _inside(child, parent):
 
 
 def run(src, out_parent, fonts_dir, log=print):
-    """Convert the patch at src (a .zip or a folder containing it) and write a complete
+    """Convert the extracted patch found in folder src and write a complete
     Traditional-Chinese copy to out_parent/nativeDX11x64. Returns that folder."""
     missing = F.missing(fonts_dir)
     if missing:
@@ -135,16 +135,16 @@ def run(src, out_parent, fonts_dir, log=print):
     dest = os.path.join(out_parent, "nativeDX11x64")
     if os.path.isdir(dest) and os.listdir(dest):
         raise UserError(f"輸出位置已經有 nativeDX11x64 且不是空的：\n{dest}\n請換一個位置或先移走它。")
-    if os.path.isdir(src) and (_inside(dest, src) or _inside(src, dest)):
+    root = find_root(src)
+    if _inside(dest, src) or _inside(src, dest):
         raise UserError("輸出位置不能在來源資料夾裡面（也不能反過來）。")
-    with open_source(src, log) as root:
-        log("複製漢化包…")
-        try:
-            shutil.copytree(root, dest, dirs_exist_ok=True)
-            tc = convert_text(root, dest, log)
-            convert_fonts(root, dest, fonts_dir, tc, log)
-        except BaseException:
-            shutil.rmtree(dest, ignore_errors=True)   # never leave a half-converted package
-            raise
+    log("複製漢化包…")
+    try:
+        shutil.copytree(root, dest, dirs_exist_ok=True)
+        tc = convert_text(root, dest, log)
+        convert_fonts(root, dest, fonts_dir, tc, log)
+    except BaseException:
+        shutil.rmtree(dest, ignore_errors=True)   # never leave a half-converted package
+        raise
     log(f"完成，輸出在：{dest}")
     return dest

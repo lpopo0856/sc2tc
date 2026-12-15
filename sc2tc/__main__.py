@@ -12,7 +12,7 @@ def main():
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     ap = argparse.ArgumentParser(prog="python -m sc2tc",
         description="Convert a Simplified-Chinese fan patch (your own copy) to Traditional Chinese.")
-    ap.add_argument("--src", required=True, help="the Simplified-Chinese patch: a .zip, or its nativeDX11x64 folder")
+    ap.add_argument("--src", required=True, help="the extracted Simplified-Chinese patch folder (nativeDX11x64 or a folder containing it)")
     ap.add_argument("--out", required=True, help="folder in which a new nativeDX11x64 is created")
     ap.add_argument("--fonts", default=os.path.join(here, "fonts"), help="folder containing the font files")
     a = ap.parse_args()

@@ -1,17 +1,23 @@
 import argparse
 import os
+import sys
+
 from .pipeline import run
+from .source import UserError
 
 
 def main():
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     ap = argparse.ArgumentParser(prog="python -m sc2tc",
-        description="Convert a Simplified-Chinese fan translation (your own files) to Traditional Chinese.")
-    ap.add_argument("--src", required=True, help="your nativeDX11x64 folder with the Simplified-Chinese patch applied")
-    ap.add_argument("--out", required=True, help="new, empty output folder (never the game folder itself)")
+        description="Convert a Simplified-Chinese fan patch (your own copy) to Traditional Chinese.")
+    ap.add_argument("--src", required=True, help="the Simplified-Chinese patch: a .zip, or its nativeDX11x64 folder")
+    ap.add_argument("--out", required=True, help="folder in which a new nativeDX11x64 is created")
     ap.add_argument("--fonts", default=os.path.join(here, "fonts"), help="folder containing the font files")
     a = ap.parse_args()
-    run(a.src, a.out, a.fonts)
+    try:
+        run(a.src, a.out, a.fonts)
+    except UserError as e:
+        sys.exit(f"錯誤：{e}")
 
 
 if __name__ == "__main__":

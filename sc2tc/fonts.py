@@ -32,6 +32,11 @@ class Face:
         return (self.path, self.index) == (o.path, o.index)
 
 
+def missing(fonts_dir):
+    """Font files required by FONTS that are absent from fonts_dir."""
+    return sorted({fn for fn, _ in FONTS.values() if not os.path.exists(os.path.join(fonts_dir, fn))})
+
+
 def load(fonts_dir, key):
     fn, face = FONTS[key]
     path = os.path.join(fonts_dir, fn)

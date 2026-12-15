@@ -1,11 +1,14 @@
-"""End-to-end conversion of a user's own nativeDX11x64 folder."""
+"""End-to-end conversion of a Simplified-Chinese patch (folder or zip) into a complete
+Traditional-Chinese nativeDX11x64 folder."""
 import glob
 import os
 import re
+import shutil
 
 from . import arc as A, gmd as M, gfd as G, tex as T, textconv, fonts as F
 from .fontbuild import build as build_font
 from .glyphs import thicken_ss, distress
+from .source import UserError, open_source
 
 FONT_ARC = os.path.join("archive", "font_jpn.arc")
 
@@ -60,7 +63,7 @@ def convert_text(src, out_dir, log=print):
             _, es2, _ = A.read_arc(os.path.join(out_dir, _rel(src, p)))
             assert all(a.get("newdata", a["data"]) == b["data"] for a, b in zip(es, es2)), p
             n += 1
-    log(f"text: {n} files converted")
+    log(f"文字：已轉換 {n} 個檔案")
     t = re.sub(r"<[^>]*>", "", "\n".join(texts))
     return {c for c in t if ord(c) >= 0x2E80}
 
@@ -90,7 +93,7 @@ def convert_fonts(src, out_dir, fonts_dir, tc_chars, log=print):
     for gname, (mode, main, fbs, pss, pf) in FONT_PLAN.items():
         e = by_name.get(gname)
         if e is None or e["data"][:3] != b"GFD":
-            log(f"font: {gname} not found, skipped")
+            log(f"字型：找不到 {gname}，略過")
             continue
         g = G.parse(e["data"])
         locs, headers, covs = [], [], []
@@ -109,18 +112,37 @@ def convert_fonts(src, out_dir, fonts_dir, tc_chars, log=print):
                 by_name[ref]["newdata"] = b
             else:
                 _write(out_dir, ref, b)
-        log(f"font: {gname.split(chr(92))[-1]}: {info}")
+        log(f"字型：{gname.split(chr(92))[-1]} 完成（{info}）")
     data = A.write_arc(es, orig)
     _write(out_dir, FONT_ARC, data)
     _, es2, _ = A.read_arc(os.path.join(out_dir, FONT_ARC))
     assert all(a.get("newdata", a["data"]) == b["data"] for a, b in zip(es, es2))
 
 
-def run(src, out_dir, fonts_dir, log=print):
-    if os.path.abspath(src) == os.path.abspath(out_dir):
-        raise SystemExit("output folder must be different from the source folder")
-    if not os.path.exists(os.path.join(src, FONT_ARC)):
-        raise SystemExit(f"{FONT_ARC} not found under {src}: point --src at the patched nativeDX11x64 folder")
-    tc = convert_text(src, out_dir, log)
-    convert_fonts(src, out_dir, fonts_dir, tc, log)
-    log(f"done. Output written to {out_dir}")
+def _inside(child, parent):
+    child, parent = os.path.abspath(child), os.path.abspath(parent)
+    return os.path.commonpath([child, parent]) == parent
+
+
+def run(src, out_parent, fonts_dir, log=print):
+    """Convert the patch at src (a .zip or a folder containing it) and write a complete
+    Traditional-Chinese copy to out_parent/nativeDX11x64. Returns that folder."""
+    missing = F.missing(fonts_dir)
+    if missing:
+        raise UserError(f"缺少字型檔：{', '.join(missing)}（請先執行 python fetch_fonts.py）")
+    dest = os.path.join(out_parent, "nativeDX11x64")
+    if os.path.isdir(dest) and os.listdir(dest):
+        raise UserError(f"輸出位置已經有 nativeDX11x64 且不是空的：\n{dest}\n請換一個位置或先移走它。")
+    if os.path.isdir(src) and (_inside(dest, src) or _inside(src, dest)):
+        raise UserError("輸出位置不能在來源資料夾裡面（也不能反過來）。")
+    with open_source(src, log) as root:
+        log("複製漢化包…")
+        try:
+            shutil.copytree(root, dest, dirs_exist_ok=True)
+            tc = convert_text(root, dest, log)
+            convert_fonts(root, dest, fonts_dir, tc, log)
+        except BaseException:
+            shutil.rmtree(dest, ignore_errors=True)   # never leave a half-converted package
+            raise
+    log(f"完成，輸出在：{dest}")
+    return dest

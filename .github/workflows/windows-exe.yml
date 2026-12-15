@@ -1,0 +1,76 @@
+# Builds the one-file Windows exe (fonts bundled) on a Windows runner.
+#  - manual run (workflow_dispatch): exe uploaded as a build artifact, for testing
+#  - tag v*: same build, published as a GitHub Release with licenses and the cwTeX source
+name: windows-exe
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller pip-licenses
+      - name: Fonts (official sources, SHA-256 verified)
+        run: python fetch_fonts.py fonts
+      - name: Tests (no game data)
+        run: |
+          python -m sc2tc.smoke fonts
+          python tests/synthetic.py fonts
+      - name: Drop OpenCV's FFmpeg (unused, LGPL)
+        run: |
+          $cv = python -c "import cv2, os; print(os.path.dirname(cv2.__file__))"
+          Get-ChildItem $cv -Filter "opencv_videoio_ffmpeg*.dll" | Remove-Item -Verbose
+      - name: Collect licenses
+        run: |
+          $L = "build-licenses"
+          New-Item -ItemType Directory $L, "$L/fonts", "$L/opencv" | Out-Null
+          Copy-Item LICENSE "$L/sc2tc-LICENSE.txt"; Copy-Item NOTICE.md $L
+          Copy-Item fonts/licenses/* "$L/fonts"
+          pip-licenses --packages numpy pillow opencv-python-headless fonttools opencc-python-reimplemented texture2ddecoder etcpak zstandard --with-authors --with-urls --with-license-file --no-license-path --format=plain-vertical --output-file "$L/python-packages.txt"
+          $cv = python -c "import cv2, os; print(os.path.dirname(cv2.__file__))"
+          Copy-Item "$cv/LICENSE*.txt" "$L/opencv"
+          $py = python -c "import sys; print(sys.base_prefix)"
+          Copy-Item "$py/LICENSE.txt" "$L/python-LICENSE.txt"
+          Get-ChildItem "$py/tcl" -Recurse -Filter license.terms | Select-Object -First 1 | Copy-Item -Destination "$L/tcl-tk-license.terms"
+          Compress-Archive "$L/*" licenses.zip
+      - name: Build exe
+        run: pyinstaller --noconfirm --onefile --windowed --name sc2tc --add-data "fonts;fonts" --add-data "build-licenses;licenses" --collect-data opencc packaging/app.py
+      - name: Self-check the exe
+        run: |
+          $p = Start-Process dist/sc2tc.exe -ArgumentList "--smoke", "smoke.txt" -Wait -PassThru
+          Get-Content smoke.txt -Encoding utf8
+          if ($p.ExitCode -ne 0) { exit 1 }
+          "{0:N0} MB" -f ((Get-Item dist/sc2tc.exe).Length / 1MB)
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: sc2tc-windows
+          path: |
+            dist/sc2tc.exe
+            licenses.zip
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $u = "http://archive.ubuntu.com/ubuntu/pool/universe/f/fonts-cwtex"
+          $src = @{ "fonts-cwtex_1.0.orig.tar.xz" = "881313fee78f98f43151584731572beec3406495b6114dbda2343c10ce0ba0e5";
+                    "fonts-cwtex_1.0-4.debian.tar.xz" = "8ca8930ae15e5ebef442d9da3bb342181b9fe8c06e06c84cb6d2a72119d0d53b" }
+          foreach ($f in $src.Keys) {
+            Invoke-WebRequest "$u/$f" -OutFile $f
+            if ((Get-FileHash $f -Algorithm SHA256).Hash.ToLower() -ne $src[$f]) { throw "checksum mismatch: $f" }
+          }
+          gh release create $env:GITHUB_REF_NAME dist/sc2tc.exe licenses.zip @($src.Keys) --title "sc2tc $env:GITHUB_REF_NAME" --notes-file packaging/RELEASE.md

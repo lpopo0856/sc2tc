@@ -10,3 +10,8 @@ out/
 __pycache__/
 *.pyc
 .DS_Store
+build/
+dist/
+*.spec
+build-licenses/
+licenses.zip

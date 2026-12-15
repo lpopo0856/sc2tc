@@ -1,4 +1,6 @@
 """Glyph rendering, size calibration against the original font, distress texture, packing."""
+import functools
+import io
 import math
 import numpy as np
 import cv2
@@ -8,9 +10,17 @@ SS = 4  # supersampling factor
 REF = "國圖田回口自目日間開門問固園因困圍團加里德布夫人的家革命真久丸都"
 
 
+@functools.lru_cache(maxsize=8)
+def _font(path, index, size):
+    # One load per (face, size), not per glyph. Loaded from memory because FreeType cannot
+    # open non-ASCII paths on Windows (e.g. a Chinese user name in %TEMP%).
+    with open(path, "rb") as f:
+        return ImageFont.truetype(io.BytesIO(f.read()), size, index=index)
+
+
 def render_cell(ch, face, S, scale, dx, dy):
     """Render ch centred in an S x S cell; the canvas is 2S x 2S (cell origin at S//2)."""
-    ft = ImageFont.truetype(face.path, max(1, int(round(scale * SS))), index=face.index)
+    ft = _font(face.path, face.index, max(1, int(round(scale * SS))))
     O = S // 2
     im = Image.new("L", (2 * S * SS, 2 * S * SS), 0)
     ImageDraw.Draw(im).text(((O + S / 2 + dx) * SS, (O + S / 2 + dy) * SS), ch, font=ft, fill=255, anchor="mm")

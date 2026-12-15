@@ -51,8 +51,10 @@ jobs:
       - name: Build exe
         run: pyinstaller --noconfirm --onefile --windowed --name sc2tc --add-data "fonts;fonts" --add-data "build-licenses;licenses" --collect-data opencc packaging/app.py
       - name: Self-check the exe
+        timeout-minutes: 5
         run: |
-          $p = Start-Process dist/sc2tc.exe -ArgumentList "--smoke", "smoke.txt" -Wait -PassThru
+          $p = Start-Process dist/sc2tc.exe -ArgumentList "--smoke", "smoke.txt" -PassThru
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); throw "exe did not finish in 3 minutes" }
           Get-Content smoke.txt -Encoding utf8
           if ($p.ExitCode -ne 0) { exit 1 }
           "{0:N0} MB" -f ((Get-Item dist/sc2tc.exe).Length / 1MB)
